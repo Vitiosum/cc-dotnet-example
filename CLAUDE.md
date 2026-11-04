@@ -47,9 +47,9 @@ Tu dois raisonner avec fermeté : ne propose pas plusieurs pistes floues si une 
 
 ## 🎯 Contexte du projet
 
-App **Blazor Server** .NET 8 de démonstration pour Clever Cloud : une « salle en direct ».
-Chaque navigateur qui ouvre la page apparaît en temps réel (orbite autour de l'instance), le serveur pousse son battement
-toutes les `PULSE_MS`, un bouton envoie un signal à tous les navigateurs. Rendu 100 % serveur via SignalR, pas de WebAssembly,
+App **Blazor Server** .NET 8 de démonstration pour Clever Cloud : un « standard en direct », habillé en standard téléphonique des années 1950.
+Chaque navigateur qui ouvre la page est une ligne branchée sur le standard (lampe allumée, cordon tressé dans son jack), le balancier
+de l'horloge du central bat à chaque battement serveur (`PULSE_MS`), un bouton envoie un signal à tous (cloches et lampes dans chaque onglet). Rendu 100 % serveur via SignalR, pas de WebAssembly,
 aucun package NuGet, pas de base de données.
 
 Cible : **Clever Cloud**, runtime .NET natif (aucun Dockerfile). Application en service du 2026-10-25 au 2026-11-05 (suppression planifiée après le tournage vidéo du 2026-11-04) : `app_e06ed3e5-51d5-42cd-a363-60a456060a97`, https://app-e06ed3e5-51d5-42cd-a363-60a456060a97.cleverapps.io/. Après cette date, la recréer depuis le dépôt avec la procédure du README.
@@ -63,7 +63,7 @@ Cible : **Clever Cloud**, runtime .NET natif (aucun Dockerfile). Application en 
 - **Port** : 8080, `ASPNETCORE_URLS=http://0.0.0.0:8080` posée par la plateforme (identique au `Urls` de `appsettings.json`)
 - **TLS** : terminé au reverse proxy Clever ; ni `UseHttpsRedirection()` ni `UseHsts()`
 - **Health check** : `GET /health` → `200 ok`
-- **Scaling** : **1 instance fixe** (XS ; nano exigerait un build dédié). La salle et les circuits vivent en mémoire : deux instances = deux salles. Ne pas vanter le scaling horizontal
+- **Scaling** : gabarit démo nano → XS avec build dédié M (`clever scale --build-flavor M`), testé le 2026-11-04 : démarrage en 0,8 s sur nano, salle OK avec 2 navigateurs. **Toujours 1 instance** (`--min-instances 1 --max-instances 1`) : la salle et les circuits vivent en mémoire, deux instances = deux salles. Ne pas vanter le scaling horizontal
 
 ### Variables à poser (citations de la doc Clever)
 | Variable | Valeur | Preuve |
@@ -78,20 +78,20 @@ Inutiles ici : `CC_DOTNET_TFM` (un seul framework), `CC_DOTNET_PROFILE` (défaut
 ### Variables de démo (onglet Variables de la console)
 | Variable | Défaut | Effet visible |
 |---|---|---|
-| `APP_ENV` | `local` | Pastille de la barre d'instance ; dégradé Clever si `production` |
-| `ANNOUNCEMENT` | vide | Bandeau en haut de toutes les pages (`MainLayout.razor`) |
-| `ROOM_NAME` | `Salle de démo` | « Salle : … » au-dessus du titre (coupé à 60 caractères) |
-| `PULSE_MS` | `1000` | Cadence du battement serveur (barres, points lumineux, horloge) ; hors 250–10 000 ou invalide → `1000` |
+| `APP_ENV` | `local` | Plaque de laiton de droite sur le standard ; émail rouge Clever si `production` |
+| `ANNOUNCEMENT` | vide | Avis de service collé sous l'en-tête de toutes les pages (`MainLayout.razor`) |
+| `ROOM_NAME` | `Salle de démo` | Plaque « Salle : … » au-dessus du titre (coupé à 60 caractères) |
+| `PULSE_MS` | `1000` | Cadence du battement serveur (balancier, étincelle sur chaque cordon, enregistreur de trafic, horloge) ; hors 250–10 000 ou invalide → `1000` |
 
 Lues une fois au démarrage (`Live/DemoSettings.cs`) : changer → `clever restart` → recharger.
 
 ### Scénario vidéo
-1. Ouvrir la page : « 1 navigateur en direct. », le point « vous » en orbite, les barres qui défilent.
-2. Ouvrir un 2ᵉ onglet (ou le téléphone) : le titre passe à 2 dans les deux onglets, le journal note « #2 s'est connecté ».
-3. Cliquer « Envoyer un signal à tous » : onde depuis l'instance, pic rouge dans les barres, ligne dans le journal de chaque onglet.
-4. Fermer un onglet : « s'est déconnecté » immédiatement (coupure du WebSocket, `OnConnectionDownAsync`).
-5. Console Clever → Variables : `ROOM_NAME`, `PULSE_MS=300`, `ANNOUNCEMENT` → `clever restart` → recharger : bandeau, nom de salle, battement plus rapide.
-6. Bouton « Se certifier Clever Cloud ↓ » → bloc Academy.
+1. Ouvrir la page : « 1 navigateur en ligne. », la lampe #1 allumée, le cordon dans le jack, l'étiquette « vous », le balancier qui bat.
+2. Ouvrir un 2ᵉ onglet (ou le téléphone) : le titre passe à 2 dans les deux onglets, un 2ᵉ cordon se branche, le registre note « #2 s'est connecté ».
+3. Cliquer « Envoyer un signal à tous » : les cloches sonnent et les douze lampes clignotent en rouge dans chaque onglet, trait rouge sur l'enregistreur, ligne rouge au registre.
+4. Fermer un onglet : « s'est déconnecté » immédiatement (coupure du WebSocket, `OnConnectionDownAsync`), le cordon se débranche.
+5. Console Clever → Variables : `ROOM_NAME`, `PULSE_MS=300`, `ANNOUNCEMENT`, `APP_ENV=production` → `clever restart` → recharger : avis de service, plaque du nom de salle, balancier plus rapide, plaque « production » en émail rouge.
+6. Lien « Se certifier Clever Cloud ↓ » → brevet Academy encadré.
 
 Au redémarrage, les circuits sont perdus (état en mémoire) : Blazor propose de recharger, c'est attendu.
 
@@ -117,21 +117,24 @@ Live/LiveRoom.cs                    → état partagé en mémoire (navigateurs,
 Live/VisitorCircuit.cs              → CircuitHandler scoped : Join/Leave à la connexion/coupure du WebSocket
 Live/PulseService.cs                → BackgroundService, PeriodicTimer(PULSE_MS)
 Components/Shared/LiveBoard.razor   → premier écran, rendu InteractiveServer (pré-rendu puis abonnement dans OnAfterRender)
-Components/Shared/PlatformPanel.razor → variables de démo + variables Clever
-Components/Shared/CleverCert.razor  → bloc certification (badge SVG avec id : une seule inclusion par page)
+Components/Shared/Switchboard.razor → le standard en SVG rendu serveur (jacks, lampes, cordons, balancier, cloches)
+Components/Shared/Drum.razor        → compteur à rouleaux (un tambour par chiffre, variable CSS --d)
+Components/Shared/PlatformPanel.razor → plaque « Running on Clever Cloud » + réglages (variables de démo)
+Components/Shared/CleverCert.razor  → brevet Academy encadré (badge SVG avec id : une seule inclusion par page)
 Components/Pages/                   → Home, Counter, Error
 wwwroot/cc-brand.css                → Clever Brand Kit — ne pas modifier
-wwwroot/app.css                     → styles propres (préfixe lb-)
+wwwroot/app.css                     → styles propres (préfixe sb-)
 ```
 
 ---
 
 ## 🎨 Design
 
-- Kit `cc-brand.css` intact ; styles propres dans `wwwroot/app.css` (préfixe `lb-`), dégradé assombri `#cc4432 → #cb1c42 → #a51050` pour le texte blanc.
-- Premier écran = le produit : titre « N navigateurs en direct. », orbite des navigateurs autour de l'instance, battement serveur, journal.
-- Couleurs des navigateurs : `.lb-hue--0..5` (contraste ≥ 4,5:1 sur navy). `prefers-reduced-motion` coupe pulsations, ondes et rotation du badge.
-- Piège Razor : dans `App.razor`, les `@` de l'URL Google Fonts sont échappés en `@@`.
+- Univers : un standard téléphonique des années 1950 dans un central peint vert d'eau. Meuble en noyer, tableau d'ébonite à 12 jacks (lampe opale + jack laiton), cordons tressés depuis la tablette, horloge du central avec balancier (un côté par battement), deux cloches qui sonnent au signal, compteurs à rouleaux, registre de l'opératrice (horodateur violet, écriture à la plume), enregistreur de trafic, brevet Academy encadré, plaque de constructeur en laiton (« Running on Clever Cloud »).
+- Polices Google Fonts : Young Serif (titres, plaques), Homemade Apple (écriture du registre), Plus Jakarta Sans et JetBrains Mono (kit Clever). Piège Razor : dans `App.razor`, les `@` de l'URL Google Fonts sont échappés en `@@`.
+- Kit `cc-brand.css` intact ; styles propres dans `wwwroot/app.css` (préfixe `sb-`). Couleurs des cordons : `.sb-hue--0..5`.
+- Animations : rejouées par `@key` (étincelle par battement, cloches et lampes au signal), balancier par transition CSS ; `prefers-reduced-motion` fige le balancier et masque étincelles, éclairs et ondes.
+- Le SVG `<text>` directement dans un bloc `@for`/`@if` est pris pour la balise Razor `<text>` : l'envelopper dans un `<g>`.
 
 ---
 
@@ -158,7 +161,8 @@ Pas de liaison GitHub → Clever Cloud (`clever create --github` refusé par l'A
 - Ne pas réactiver `UseHttpsRedirection()` / `UseHsts()` (proxy Clever)
 - **1 instance** : pas de backplane SignalR ; le compteur « mises à jour poussées » et la salle repartent à zéro à chaque redémarrage
 - `Changed` de `LiveRoom` est invoqué hors verrou, chaque composant repasse par `InvokeAsync` ; signaux limités à un toutes les 400 ms par navigateur
-- Captures headless : `--virtual-time-budget` ne laisse pas le WebSocket se connecter (seul le pré-rendu apparaît) ; piloter Chrome par CDP pour capturer l'état connecté
+- Captures headless : `--virtual-time-budget` ne laisse pas le WebSocket se connecter (seul le pré-rendu apparaît) ; piloter Chrome par Playwright et ouvrir une 2ᵉ page avant la capture pour montrer 2 navigateurs
+- `@key` dans `Switchboard.razor` : des groupes SVG frères ne doivent jamais partager une valeur de clé (préfixes `bells-`, `flash-`, `tick-`, `cord-`), sinon le circuit plante au premier signal
 - **.NET 8 : fin de support le 10 novembre 2026** — doc Clever : `10.0 (LTS)` accepté via `CC_DOTNET_VERSION` ; migrer `net10.0` dès qu'un SDK 10 est disponible pour tester
 
 ---
@@ -169,6 +173,6 @@ Pas de liaison GitHub → Clever Cloud (`clever create --github` refusé par l'A
 |---|---|---|
 | Redirect loop | `UseHttpsRedirection()` actif | Le retirer de `Program.cs` |
 | Health check en échec | `CC_HEALTH_CHECK_PATH` absent ou faux | `/health` |
-| « Connexion en direct… » reste affiché | WebSocket bloqué / circuit non établi | Logs runtime (`clever logs`), console navigateur |
+| « Mise en communication… » reste affiché | WebSocket bloqué / circuit non établi | Logs runtime (`clever logs`), console navigateur |
 | Deux salles différentes selon l'onglet | Plus d'une instance | `clever scale --min-instances 1 --max-instances 1` |
 | Variable de démo sans effet | Lue au démarrage | `clever restart` |

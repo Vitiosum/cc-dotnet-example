@@ -1,27 +1,34 @@
 @page "/"
 
-<PageTitle>Salle en direct · Blazor Server · Démo Clever Cloud</PageTitle>
+<PageTitle>Standard en direct · Blazor Server · Démo Clever Cloud</PageTitle>
 
 <div class="cc-container">
     <LiveBoard @rendermode="InteractiveServer" />
+</div>
 
-    <CleverCert />
+<div class="sb-wall">
+    <div class="cc-container sb-wall__inner">
+        <CleverCert />
+        <PlatformPanel />
+    </div>
+</div>
 
-    <section class="lb-how" aria-labelledby="how-title">
-        <h2 id="how-title" class="cc-section__title">Un clic, un aller-retour SignalR</h2>
-        <ol class="lb-how__steps">
-            <li><b>Le navigateur envoie l'événement</b><span>Le clic part sur le WebSocket SignalR ouvert au chargement de la page.</span></li>
-            <li><b>Le serveur .NET met la salle à jour</b><span>L'état est en mémoire, dans le processus qui tourne sur l'instance Clever Cloud.</span></li>
-            <li><b>Chaque navigateur reçoit un diff</b><span>Blazor calcule ce qui a changé et ne renvoie que ces quelques octets de DOM.</span></li>
+<div class="cc-container">
+    <section class="sb-how" aria-labelledby="how-title">
+        <h2 id="how-title">Un clic, un aller-retour SignalR</h2>
+        <ol class="sb-how__steps">
+            <li><b>Le navigateur envoie l'événement</b><span>Le clic part sur le WebSocket SignalR ouvert au chargement de la page : le circuit de la ligne.</span></li>
+            <li><b>Le serveur .NET met le standard à jour</b><span>L'état est en mémoire, dans le processus qui tourne sur l'instance Clever Cloud.</span></li>
+            <li><b>Chaque ligne reçoit un diff</b><span>Blazor calcule ce qui a changé et ne renvoie que ces quelques octets de DOM.</span></li>
         </ol>
-        <div class="lb-how__notes">
+        <div class="sb-how__notes">
             <div>
-                <b>Une instance, une salle</b>
-                <p>Les circuits Blazor et la salle vivent dans la mémoire du processus. Deux instances feraient deux salles séparées : la démo tourne donc sur une instance fixe, sans scaling horizontal.</p>
+                <b>Une instance, un standard</b>
+                <p>Les circuits Blazor et le standard vivent dans la mémoire du processus. Deux instances feraient deux standards séparés : la démo tourne donc sur une instance fixe, sans scaling horizontal.</p>
             </div>
             <div>
                 <b>Ce que fait Clever Cloud</b>
-                <p>Runtime .NET détecté, <span class="cc-kbd">dotnet publish</span> en Release, contrôle de <span class="cc-kbd">/health</span>, HTTPS et WebSocket au reverse proxy, sans Dockerfile.</p>
+                <p>Runtime .NET détecté, <code>dotnet publish</code> en Release, contrôle de <code>/health</code>, HTTPS et WebSocket au reverse proxy, sans Dockerfile.</p>
             </div>
         </div>
     </section>

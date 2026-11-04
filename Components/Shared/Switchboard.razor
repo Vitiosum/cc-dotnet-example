@@ -1,0 +1,239 @@
+@* Le standard téléphonique : chaque navigateur connecté est une ligne branchée par un cordon.
+   Rendu 100 % serveur (SVG) : Blazor n'envoie au navigateur que le diff de ce dessin.
+   Les animations ponctuelles (étincelle à chaque battement, cloches au signal) rejouent grâce à @key. *@
+@using System.Globalization
+
+@{
+    var lines = Assign(Snap.Visitors);
+    var used = new HashSet<int>(lines.Select(l => l.Slot));
+    var t = Snap.ServerTime;
+    var sec = t.Second * 6.0;
+    var min = t.Minute * 6.0 + t.Second * 0.1;
+    var hour = (t.Hour % 12) * 30.0 + t.Minute * 0.5;
+    var sender = lines.FirstOrDefault(l => l.V.Number == Snap.LastSignalBy);
+}
+
+<svg class="sb-board" viewBox="0 0 600 640" role="img" aria-label="@Aria(lines)">
+    <defs>
+        <linearGradient id="sb-wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a4b2c" /><stop offset="1" stop-color="#4a2b18" /></linearGradient>
+        <linearGradient id="sb-shelf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a5a37" /><stop offset="1" stop-color="#5e3a22" /></linearGradient>
+        <linearGradient id="sb-brass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0da9a" /><stop offset=".55" stop-color="#c49b49" /><stop offset="1" stop-color="#8a682a" /></linearGradient>
+        <linearGradient id="sb-enamel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#cc4432" /><stop offset=".5" stop-color="#cb1c42" /><stop offset="1" stop-color="#a51050" /></linearGradient>
+        <radialGradient id="sb-dome" cx=".34" cy=".3" r=".85"><stop offset="0" stop-color="#fff1c2" /><stop offset=".4" stop-color="#d9b25c" /><stop offset="1" stop-color="#7c5c22" /></radialGradient>
+        <radialGradient id="sb-dial" cx=".45" cy=".4" r=".7"><stop offset="0" stop-color="#fffaf0" /><stop offset="1" stop-color="#e7dcc0" /></radialGradient>
+        <radialGradient id="sb-lamp-on" cx=".42" cy=".36" r=".7"><stop offset="0" stop-color="#fffbe9" /><stop offset=".45" stop-color="#ffd677" /><stop offset="1" stop-color="#d4841c" /></radialGradient>
+        <radialGradient id="sb-lamp-off" cx=".42" cy=".36" r=".7"><stop offset="0" stop-color="#77716a" /><stop offset=".5" stop-color="#3d3833" /><stop offset="1" stop-color="#1e1b18" /></radialGradient>
+        <radialGradient id="sb-lamp-signal" cx=".42" cy=".36" r=".7"><stop offset="0" stop-color="#fff0ee" /><stop offset=".45" stop-color="#ff6b6b" /><stop offset="1" stop-color="#cb1c42" /></radialGradient>
+        <filter id="sb-blur" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="6" /></filter>
+        <clipPath id="sb-window"><rect x="266" y="162" width="68" height="64" rx="7" /></clipPath>
+    </defs>
+
+    <ellipse cx="300" cy="632" rx="292" ry="7" fill="rgba(24, 36, 30, 0.28)" />
+
+    @* Fronton : horloge du central et ses deux cloches *@
+    <path fill="url(#sb-wood)" d="M20 176 V122 Q20 104 38 104 H210 C230 104 232 36 300 36 C368 36 370 104 390 104 H562 Q580 104 580 122 V176 Z" />
+    <path fill="none" stroke="#9a6a43" stroke-opacity=".5" d="M30 112 H212 C232 112 236 46 300 46 C364 46 368 112 388 112 H570" />
+
+    <g @key="BellsKey" class="sb-bells@(RingSeq > 0 ? " is-ringing" : "")">
+        @foreach (var bx in new[] { 128, 472 })
+        {
+            <g class="sb-bell" style="transform-origin:@(bx)px 66px">
+                <rect x="@(bx - 3)" y="60" width="6" height="12" fill="#5c4420" />
+                <path d="M@(bx - 40) 104 C@(bx - 40) 78 @(bx - 22) 66 @(bx) 66 C@(bx + 22) 66 @(bx + 40) 78 @(bx + 40) 104 Z" fill="url(#sb-dome)" stroke="#6d5020" stroke-width="1.5" />
+                <path d="M@(bx - 30) 90 C@(bx - 26) 78 @(bx - 16) 72 @(bx - 6) 71" fill="none" stroke="#fff6d6" stroke-opacity=".7" stroke-width="3" stroke-linecap="round" />
+            </g>
+            <g class="sb-clapper" style="transform-origin:@(bx < 300 ? bx + 50 : bx - 50)px 100px">
+                <line x1="@(bx < 300 ? bx + 50 : bx - 50)" y1="100" x2="@(bx < 300 ? bx + 44 : bx - 44)" y2="80" stroke="#3b2a12" stroke-width="3" stroke-linecap="round" />
+                <circle cx="@(bx < 300 ? bx + 43 : bx - 43)" cy="78" r="5" fill="#2a1f10" />
+            </g>
+            <g class="sb-waves" fill="none" stroke="#cb1c42" stroke-width="3" stroke-linecap="round">
+                <path d="M@(bx - 52) 72 Q@(bx - 60) 86 @(bx - 52) 100" />
+                <path d="M@(bx - 64) 64 Q@(bx - 76) 86 @(bx - 64) 108" />
+                <path d="M@(bx + 52) 72 Q@(bx + 60) 86 @(bx + 52) 100" />
+                <path d="M@(bx + 64) 64 Q@(bx + 76) 86 @(bx + 64) 108" />
+            </g>
+        }
+    </g>
+
+    @* Caisse en noyer *@
+    <rect x="20" y="150" width="560" height="394" rx="8" fill="url(#sb-wood)" />
+    <rect x="28" y="158" width="544" height="378" rx="6" fill="none" stroke="#9a6a43" stroke-opacity=".45" />
+
+    @* Plaques du fronton : nom de l'application et APP_ENV *@
+    <rect x="44" y="180" width="204" height="40" rx="3" fill="url(#sb-brass)" />
+    <circle cx="52" cy="200" r="2.2" fill="#6d5020" /><circle cx="240" cy="200" r="2.2" fill="#6d5020" />
+    <text class="sb-board__plate" x="146" y="206" text-anchor="middle">@Short(DemoSettings.AppName ?? "demo-dotnet-blazor", 22)</text>
+    <rect x="352" y="180" width="204" height="40" rx="3" fill="@(DemoSettings.IsProduction ? "url(#sb-enamel)" : "url(#sb-brass)")" />
+    <circle cx="360" cy="200" r="2.2" fill="#6d5020" /><circle cx="548" cy="200" r="2.2" fill="#6d5020" />
+    <text class="sb-board__plate@(DemoSettings.IsProduction ? " is-production" : "")" x="454" y="206" text-anchor="middle">@Short(DemoSettings.AppEnv, 20)</text>
+
+    @* Balancier : il change de côté à chaque battement serveur (PULSE_MS) *@
+    <rect x="262" y="158" width="76" height="72" rx="9" fill="#17130f" stroke="url(#sb-brass)" stroke-width="3" />
+    <g clip-path="url(#sb-window)">
+        <g class="sb-pendulum @(Snap.Tick % 2 == 0 ? "is-a" : "is-b")" style="--swing:@(PulseMs)ms">
+            <rect x="298" y="104" width="4" height="100" fill="#b38b3e" />
+            <circle cx="300" cy="208" r="14" fill="url(#sb-brass)" stroke="#6d5020" />
+            <circle cx="296" cy="204" r="4" fill="#fff4cf" fill-opacity=".7" />
+        </g>
+    </g>
+    <path d="M270 168 L292 168 L276 222 L270 222 Z" fill="#ffffff" fill-opacity=".06" />
+
+    @* Cadran (heure UTC du serveur) *@
+    <circle cx="300" cy="104" r="56" fill="url(#sb-brass)" />
+    <circle cx="300" cy="104" r="47" fill="url(#sb-dial)" />
+    @for (var i = 0; i < 60; i++)
+    {
+        var big = i % 5 == 0;
+        <line x1="300" y1="@(big ? 61 : 60)" x2="300" y2="@(big ? 69 : 63)" stroke="#2a2118" stroke-width="@(big ? 2.2 : 0.8)" transform="rotate(@(i * 6) 300 104)" />
+    }
+    <text class="sb-board__dial" x="300" y="128" text-anchor="middle">UTC</text>
+    <line x1="300" y1="106" x2="300" y2="80" stroke="#1d1712" stroke-width="4" stroke-linecap="round" transform="rotate(@F(hour) 300 104)" />
+    <line x1="300" y1="108" x2="300" y2="68" stroke="#1d1712" stroke-width="2.6" stroke-linecap="round" transform="rotate(@F(min) 300 104)" />
+    <line x1="300" y1="114" x2="300" y2="64" stroke="#cb1c42" stroke-width="1.4" stroke-linecap="round" transform="rotate(@F(sec) 300 104)" />
+    <circle cx="300" cy="104" r="3.4" fill="#cb1c42" />
+
+    @* Tableau de jacks en ébonite : 12 positions, une lampe et un jack par ligne *@
+    <rect x="44" y="238" width="512" height="284" rx="6" fill="#1b1714" stroke="url(#sb-brass)" stroke-width="3" />
+    @for (var r = 0; r < 2; r++)
+    {
+        <rect x="56" y="@(RowTop(r))" width="488" height="28" rx="3" fill="#efe6cf" />
+    }
+    @for (var s = 0; s < Slots; s++)
+    {
+        var line = lines.FirstOrDefault(l => l.Slot == s);
+        var on = line.V is not null;
+        var x = ColX(s);
+        <g><text class="sb-board__label@(on ? " is-on" : "")" x="@F(x)" y="@(RowTop(s / 6) + 21)" text-anchor="middle">@(on ? $"#{line.V!.Number}" : (s + 1).ToString("00"))</text></g>
+        @if (on)
+        {
+            <circle cx="@F(x)" cy="@LampY(s)" r="22" fill="#ffcf6e" opacity=".35" filter="url(#sb-blur)" />
+        }
+        <circle cx="@F(x)" cy="@LampY(s)" r="12" fill="@(on ? "url(#sb-lamp-on)" : "url(#sb-lamp-off)")" stroke="#8a682a" stroke-width="2" />
+        <circle cx="@F(x)" cy="@JackY(s)" r="13" fill="url(#sb-brass)" />
+        <circle cx="@F(x)" cy="@JackY(s)" r="6" fill="#050403" />
+    }
+
+    @* Signal : toutes les lampes s'allument *@
+    @if (RingSeq > 0)
+    {
+        <g @key="FlashKey" class="sb-flash" aria-hidden="true">
+            @for (var s = 0; s < Slots; s++)
+            {
+                <circle cx="@F(ColX(s))" cy="@LampY(s)" r="12" fill="url(#sb-lamp-signal)" />
+            }
+            @if (sender.V is not null)
+            {
+                <circle class="sb-flash__ring" cx="@F(ColX(sender.Slot))" cy="@LampY(sender.Slot)" r="16" fill="none" stroke="#cb1c42" stroke-width="3" style="transform-origin:@F(ColX(sender.Slot))px @(LampY(sender.Slot))px" />
+            }
+        </g>
+    }
+
+    @* Tablette de l'opératrice : un trou de cordon par position *@
+    <path d="M20 542 H580 L598 600 H2 Z" fill="url(#sb-shelf)" />
+    <rect x="2" y="600" width="596" height="28" rx="2" fill="#3a2314" />
+    <text class="sb-board__shelf" x="300" y="619" text-anchor="middle">@(DemoSettings.Instance ?? "instance locale"), .NET @Environment.Version.ToString(2)</text>
+    @for (var s = 0; s < Slots; s++)
+    {
+        var hx = HoleX(s);
+        <ellipse cx="@F(hx)" cy="@F(HoleY)" rx="8" ry="3.5" fill="#1a0f08" />
+        @if (!used.Contains(s))
+        {
+            <rect x="@F(hx - 2.5)" y="@F(HoleY - 9)" width="5" height="8" fill="url(#sb-brass)" />
+            <rect x="@F(hx - 6)" y="@F(HoleY - 26)" width="12" height="18" rx="4" fill="#15110d" />
+        }
+    }
+
+    @* Cordons tressés, de la tablette jusqu'au jack de chaque ligne *@
+    @foreach (var (v, s) in lines)
+    {
+        var x = ColX(s);
+        var jy = JackY(s);
+        var d = Cord(s);
+        <g @key="CordKey(v.Number)" class="sb-cord sb-hue--@v.Hue">
+            <path class="sb-cord__base" d="@d" />
+            <path class="sb-cord__braid" d="@d" />
+            <path class="sb-cord__braid sb-cord__braid--dark" d="@d" />
+            <rect x="@F(x - 5)" y="@(jy + 2)" width="10" height="12" fill="url(#sb-brass)" />
+            <rect x="@F(x - 8)" y="@(jy + 13)" width="16" height="22" rx="4" fill="#15110d" />
+            <rect x="@F(x - 5)" y="@(jy + 16)" width="3" height="15" rx="1.5" fill="#ffffff" fill-opacity=".18" />
+        </g>
+        @if (v.Number == Me)
+        {
+            <g class="sb-tag" transform="rotate(-6 @F(x + 36) @(jy + 18))">
+                <line x1="@F(x + 7)" y1="@(jy + 20)" x2="@F(x + 14)" y2="@(jy + 18)" stroke="#efe6cf" stroke-width="1.4" />
+                <rect x="@F(x + 13)" y="@(jy + 7)" width="48" height="24" rx="3" fill="#f6efdc" stroke="#b89a5a" />
+                <circle cx="@F(x + 18)" cy="@(jy + 19)" r="2" fill="#b89a5a" />
+                <text x="@F(x + 39)" y="@(jy + 24)" text-anchor="middle">vous</text>
+            </g>
+        }
+    }
+
+    @* Battement : une étincelle parcourt chaque cordon, la lampe clignote à l'arrivée *@
+    <g @key="TickKey" class="sb-sparks" style="--pulse:@(Math.Min(900, PulseMs * 8 / 10))ms" aria-hidden="true">
+        @foreach (var (_, s) in lines)
+        {
+            <path class="sb-spark" d="@Cord(s)" pathLength="100" />
+            <circle class="sb-blip" cx="@F(ColX(s))" cy="@LampY(s)" r="12" />
+        }
+    </g>
+
+    @if (Snap.Visitors.Count > Slots)
+    {
+        <g><text class="sb-board__more" x="590" y="590" text-anchor="end">+@(Snap.Visitors.Count - Slots) lignes</text></g>
+    }
+</svg>
+
+@code {
+    /// <summary>Instantané de la salle à dessiner.</summary>
+    [Parameter, EditorRequired] public RoomSnapshot Snap { get; set; } = default!;
+    /// <summary>Numéro du navigateur qui regarde la page (0 avant la connexion SignalR).</summary>
+    [Parameter] public int Me { get; set; }
+    /// <summary>Numéro du dernier signal à faire sonner ; 0 = rien à jouer.</summary>
+    [Parameter] public long RingSeq { get; set; }
+    [Parameter] public int PulseMs { get; set; } = DemoSettings.DefaultPulseMs;
+
+    // Clés @key distinctes : des groupes frères ne doivent jamais partager une valeur de clé.
+    string BellsKey => $"bells-{RingSeq}";
+    string FlashKey => $"flash-{RingSeq}";
+    string TickKey => $"tick-{Snap.Tick}";
+    static string CordKey(int number) => $"cord-{number}";
+
+    const int Slots = 12;
+    const double HoleY = 562;
+
+    static double ColX(int slot) => 44 + 512.0 / 12 + (slot % 6) * 512.0 / 6;
+    static int RowTop(int row) => 250 + row * 132;
+    static int LampY(int slot) => RowTop(slot / 6) + 56;
+    static int JackY(int slot) => RowTop(slot / 6) + 96;
+    static double HoleX(int slot) => 66 + slot * 468.0 / 11;
+
+    /// <summary>Cordon : part du trou de la tablette et monte jusqu'à la fiche enfoncée dans le jack.</summary>
+    static string Cord(int slot)
+    {
+        double hx = HoleX(slot), jx = ColX(slot), plug = JackY(slot) + 35;
+        return $"M{F(hx)} {F(HoleY)} C{F(hx)} {F(HoleY - 46)} {F(jx)} {F(plug + 46)} {F(jx)} {F(plug)}";
+    }
+
+    /// <summary>Chaque ligne garde le jack de son numéro (#1 → 01) ; s'il est pris, le suivant libre.</summary>
+    static List<(Visitor V, int Slot)> Assign(IReadOnlyList<Visitor> visitors)
+    {
+        var taken = new bool[Slots];
+        var lines = new List<(Visitor, int)>();
+        foreach (var v in visitors.Take(Slots))
+        {
+            var s = (v.Number - 1) % Slots;
+            while (taken[s]) s = (s + 1) % Slots;
+            taken[s] = true;
+            lines.Add((v, s));
+        }
+        return lines;
+    }
+
+    string Aria(List<(Visitor V, int Slot)> lines) => lines.Count == 0
+        ? "Standard téléphonique : aucune ligne branchée pour l'instant"
+        : $"Standard téléphonique : {lines.Count} ligne{(lines.Count > 1 ? "s" : "")} branchée{(lines.Count > 1 ? "s" : "")}, "
+          + string.Join(", ", lines.Select(l => $"#{l.V.Number}{(l.V.Number == Me ? " (vous)" : "")}"));
+
+    static string Short(string v, int n) => v.Length > n ? v[..(n - 1)] + "…" : v;
+    static string F(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
+}

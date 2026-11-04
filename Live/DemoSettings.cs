@@ -6,7 +6,6 @@ namespace cc_dotnet_demo.Live;
 /// </summary>
 public static class DemoSettings
 {
-    public const string Injected = "injecté au déploiement";
     public const int DefaultPulseMs = 1000;
     public const string DefaultRoom = "Salle de démo";
 
@@ -36,7 +35,8 @@ public static class DemoSettings
         int.TryParse(raw, out var ms) && ms >= 250 && ms <= 10_000 ? ms : DefaultPulseMs;
 
     // --- Variables injectées par Clever Cloud ---
-    public static readonly bool Live = G("APP_ID") is not null;
+    public static readonly string? AppId = G("APP_ID");
+    public static readonly bool Live = AppId is not null;
     public static readonly string? AppName = G("CC_APP_NAME");
     public static readonly string? Instance = G("INSTANCE_NUMBER") is string n
         ? $"#{n}" + (G("CC_PRETTY_INSTANCE_NAME") is string p ? $" · {p}" : "")

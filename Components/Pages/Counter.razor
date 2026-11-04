@@ -3,33 +3,23 @@
 
 <PageTitle>Compteur · Blazor Server · Démo Clever Cloud</PageTitle>
 
-<section class="cc-section">
-    <div class="cc-container">
-        <div class="cc-card cc-card--pad cc-card--accent counter-card cc-reveal">
-            <div class="cc-card__label">Compteur interactif</div>
-            <h1 class="counter-title">Un compteur, zéro JavaScript.</h1>
-            <div class="cc-stat counter-value @(flash ? "cc-stat--flash" : "")" aria-live="polite">@currentCount</div>
-            <div class="counter-actions">
-                <button type="button" class="cc-btn cc-btn--gradient" @onclick="IncrementCount">Incrémenter</button>
-                <button type="button" class="cc-btn" @onclick="Reset">Réinitialiser</button>
-            </div>
-            <div class="cc-mt-3"><span class="cc-pill cc-pill--ok"><span class="cc-dot"></span>Rendu serveur · SignalR</span></div>
-            <p class="counter-note">Chaque clic est traité côté serveur et renvoyé par SignalR — aucun JavaScript métier côté client.</p>
+<div class="cc-container">
+    <section class="sb-counter" aria-labelledby="counter-title">
+        <p class="sb-plate">Compteur interactif</p>
+        <h1 id="counter-title" class="sb-counter__title">Un compteur, zéro JavaScript.</h1>
+        <div class="sb-counter__box" aria-live="polite"><Drum Value="currentCount" Digits="4" /></div>
+        <div class="sb-counter__actions">
+            <button type="button" class="sb-key" @onclick="IncrementCount"><span class="sb-key__knob" aria-hidden="true"></span>Incrémenter</button>
+            <button type="button" class="sb-key sb-key--plain" @onclick="Reset">Réinitialiser</button>
         </div>
-    </div>
-</section>
+        <p class="sb-counter__note">Chaque clic est traité côté serveur et renvoyé par SignalR, sans JavaScript métier côté client.</p>
+    </section>
+</div>
 
 @code {
     private int currentCount;
-    private bool flash;
 
-    private async Task IncrementCount()
-    {
-        currentCount++;
-        flash = true;
-        await Task.Delay(200);
-        flash = false;
-    }
+    private void IncrementCount() => currentCount++;
 
     private void Reset() => currentCount = 0;
 }

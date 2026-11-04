@@ -1,16 +1,36 @@
-@* Variables de démo et variables injectées par Clever Cloud, lues au démarrage (DemoSettings). *@
-<ul class="lb-config" aria-label="Variables de démo lues par l'application">
-    <li><span>APP_ENV</span><b>@DemoSettings.AppEnv</b></li>
-    <li><span>ROOM_NAME</span><b>@DemoSettings.RoomName</b></li>
-    <li><span>PULSE_MS</span><b>@DemoSettings.PulseMs</b></li>
-    <li><span>ANNOUNCEMENT</span>@if (DemoSettings.Announcement.Length == 0) { <b class="is-empty">non définie</b> } else { <b>définie</b> }</li>
-</ul>
-<dl class="lb-vars" aria-label="Variables injectées par Clever Cloud">
-    <div><dt>Instance</dt><dd class="@Cls(DemoSettings.Instance)">@(DemoSettings.Instance ?? DemoSettings.Injected)</dd></div>
-    <div><dt>Type d'instance</dt><dd class="@Cls(DemoSettings.InstanceType)">@(DemoSettings.InstanceType ?? DemoSettings.Injected)</dd></div>
-    <div><dt>Commit déployé</dt><dd class="@Cls(DemoSettings.Commit)">@(DemoSettings.Commit ?? DemoSettings.Injected)</dd></div>
-    <div><dt>Déploiement</dt><dd class="@Cls(DemoSettings.Deployment)">@(DemoSettings.Deployment ?? DemoSettings.Injected)</dd></div>
-</dl>
+@* Plaque du constructeur (variables injectées par Clever Cloud) et réglages du central (variables de démo),
+   lues au démarrage (DemoSettings). *@
+<div class="sb-maker">
+    <section class="sb-plaque" aria-labelledby="plaque-title">
+        <div class="sb-plaque__head">
+            <h2 id="plaque-title">Running on Clever Cloud</h2>
+            <span class="sb-plaque__state@(DemoSettings.Live ? " is-live" : "")">@(DemoSettings.Live ? "En service" : "Local")</span>
+        </div>
+        <dl class="sb-plaque__rows">
+            <div><dt>Application</dt><dd class="@Cls(DemoSettings.AppName)">@(DemoSettings.AppName ?? "—")</dd></div>
+            <div><dt>APP_ID</dt><dd class="@Cls(DemoSettings.AppId)">@(DemoSettings.AppId ?? "—")</dd></div>
+            <div><dt>Instance</dt><dd class="@Cls(DemoSettings.Instance)">@(DemoSettings.Instance ?? "—")</dd></div>
+            <div><dt>Type d'instance</dt><dd class="@Cls(DemoSettings.InstanceType)">@(DemoSettings.InstanceType ?? "—")</dd></div>
+            <div><dt>Commit déployé</dt><dd class="@Cls(DemoSettings.Commit)">@(DemoSettings.Commit ?? "—")</dd></div>
+            <div><dt>Déploiement</dt><dd class="@Cls(DemoSettings.Deployment)">@(DemoSettings.Deployment ?? "—")</dd></div>
+        </dl>
+        @if (!DemoSettings.Live)
+        {
+            <p class="sb-plaque__note">Hors Clever Cloud : la plateforme injecte ces variables à chaque déploiement.</p>
+        }
+    </section>
+
+    <section class="sb-settings" aria-labelledby="settings-title">
+        <h2 id="settings-title">Réglages du central</h2>
+        <ul aria-label="Variables de démo lues par l'application">
+            <li><code>APP_ENV</code><b>@DemoSettings.AppEnv</b></li>
+            <li><code>ROOM_NAME</code><b>@DemoSettings.RoomName</b></li>
+            <li><code>PULSE_MS</code><b>@DemoSettings.PulseMs</b></li>
+            <li><code>ANNOUNCEMENT</code>@if (DemoSettings.Announcement.Length == 0) { <b class="is-empty">non définie</b> } else { <b>définie</b> }</li>
+        </ul>
+        <p>Lues au démarrage : changez-les dans la console, puis <code>clever restart</code>.</p>
+    </section>
+</div>
 
 @code {
     static string Cls(string? v) => v is null ? "is-empty" : "";

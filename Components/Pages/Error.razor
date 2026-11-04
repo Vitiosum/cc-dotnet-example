@@ -3,20 +3,18 @@
 
 <PageTitle>Erreur · Blazor Server · Démo Clever Cloud</PageTitle>
 
-<section class="cc-section">
-    <div class="cc-container">
-        <div class="cc-card cc-card--pad cc-card--accent error-card">
-            <div class="cc-card__label">Erreur</div>
-            <h1 class="cc-section__title cc-mt-1">Une erreur s'est produite pendant le traitement de la requête.</h1>
-            @if (ShowRequestId)
-            {
-                <p class="cc-card__hint">Request ID : <span class="cc-kbd">@RequestId</span></p>
-            }
-            <p class="cc-mt-2">Le détail n'est pas affiché en production. Pour le diagnostic, consultez les logs de l'application avec <span class="cc-kbd">clever logs</span>.</p>
-            <div class="cc-mt-3"><a class="cc-btn cc-btn--gradient" href="/">Retour à l'accueil <span class="cc-btn__arrow">→</span></a></div>
-        </div>
-    </div>
-</section>
+<div class="cc-container">
+    <section class="sb-error" aria-labelledby="error-title">
+        <p class="sb-plate">Ligne en dérangement</p>
+        <h1 id="error-title">Une erreur s'est produite pendant le traitement de la requête.</h1>
+        @if (ShowRequestId)
+        {
+            <p>Request ID : <code>@RequestId</code></p>
+        }
+        <p>Le détail n'est pas affiché en production. Pour le diagnostic, consultez les logs de l'application avec <code>clever logs</code>.</p>
+        <a class="sb-key" href="/"><span class="sb-key__knob" aria-hidden="true"></span>Retour au standard</a>
+    </section>
+</div>
 
 @code{
     [CascadingParameter]

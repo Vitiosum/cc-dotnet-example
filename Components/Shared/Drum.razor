@@ -1,0 +1,20 @@
+@* Compteur à rouleaux, comme les compteurs de taxe des centraux : chaque chiffre est un tambour
+   que le serveur fait tourner en changeant une seule variable CSS (--d). *@
+@using System.Globalization
+
+<span class="sb-drum" aria-hidden="true">
+    @foreach (var d in Text)
+    {
+        <span class="sb-drum__cell"><span class="sb-drum__strip" style="--d:@d"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span>
+    }
+</span><span class="visually-hidden">@Value.ToString("N0", Fr)</span>
+
+@code {
+    [Parameter] public long Value { get; set; }
+    /// <summary>Nombre minimal de tambours (des tambours s'ajoutent si la valeur grandit).</summary>
+    [Parameter] public int Digits { get; set; } = 3;
+
+    static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
+
+    string Text => Math.Max(0, Value).ToString(CultureInfo.InvariantCulture).PadLeft(Digits, '0');
+}
