@@ -1,10 +1,10 @@
 # The Switchboard — Blazor Server and SignalR on Clever Cloud
 
-> Open the page and you plug a line into a 1950s telephone switchboard: "2 navigateurs en ligne.", your lamp lit and your braided cord in jack #2, the pendulum of the exchange clock swinging on every server tick, and a red call key that rings the bells of every open browser. Blazor calls each browser's connection a circuit, as the operators did. A .NET 8 Blazor Server app on the **native .NET runtime** of Clever Cloud, without a Dockerfile, an add-on or a NuGet package: the switchboard lives in the server's memory, each browser is a **SignalR** circuit over a WebSocket, and every change goes out as a small DOM diff. No business JavaScript.
+> Open the page and you plug a line into a 1950s telephone switchboard: "2 navigateurs en ligne.", your lamp lit and your braided cord in jack #2, the pendulum of the exchange clock swinging on every server tick, and a red call key that rings the bells of every open browser. Blazor calls each browser's connection a circuit, as the operators did. A .NET 10 (LTS) Blazor Server app on the **native .NET runtime** of Clever Cloud, without a Dockerfile, an add-on or a NuGet package: the switchboard lives in the server's memory, each browser is a **SignalR** circuit over a WebSocket, and every change goes out as a small DOM diff. No business JavaScript.
 
-![The switchboard on desktop, run locally with two browsers connected: "2 navigateurs en ligne.", lines #1 (you) and #2 plugged in with braided cords, every lamp flashing red and both bells ringing after #2 sent a signal, the drum counters, and the operator's register: #2 envoie un signal à tous](docs/screenshot-desktop.png)
+![The switchboard on desktop, run on Clever Cloud with two browsers connected: "2 navigateurs en ligne.", lines #1 (you) and #2 plugged in with braided cords, every lamp flashing red and both bells ringing after #2 sent a signal, the production plate in red enamel, the shelf reading the instance and .NET 10.0, the drum counters, and the operator's register: #2 envoie un signal à tous](docs/screenshot-desktop.png)
 
-<img src="docs/screenshot-phone.png" alt="The switchboard on a phone, run locally with three browsers connected: three lamps lit, three cords plugged into jacks #1 to #3, the clock pendulum and the traffic recorder" width="300">
+<img src="docs/screenshot-phone.png" alt="The switchboard on a phone, run on Clever Cloud with three browsers connected: Live on Clever Cloud, three lamps lit, three cords plugged into jacks #1 to #3, the clock pendulum and the traffic recorder with two signals in red" width="300">
 
 **Run it yourself.** The hosted demo was taken down after the presales review (November 2026). The steps in [Deploy on Clever Cloud](#deploy-on-clever-cloud) recreate it from scratch in about 5 minutes.
 
@@ -44,6 +44,7 @@ clever scale --min-flavor nano --max-flavor XS --min-instances 1 --max-instances
 clever scale --build-flavor M
 
 # 2. Variables
+clever env set CC_DOTNET_VERSION 10.0
 clever env set CC_HEALTH_CHECK_PATH /health
 clever env set ASPNETCORE_FORWARDEDHEADERS_ENABLED true
 clever env set CC_CACHE_DEPENDENCIES true
@@ -54,14 +55,15 @@ clever deploy
 clever open
 ```
 
-Tested on 2026-11-04: the app starts in 0.8 s on nano and the switchboard works with two browsers. No add-on, no secret, no setup script. Clever Cloud detects the single `.csproj`, builds with `dotnet publish --framework net8.0 --configuration Release` and starts the app on port 8080. TLS and the WebSocket are handled by the reverse proxy, so `Program.cs` has neither `UseHttpsRedirection()` nor `UseHsts()`.
+Tested on 2026-11-05 with .NET 10: `clever deploy` took 63 s end to end (build 19 s on the M build instance, deployment 11 s), the app starts in 0.9 s on nano (0.5 s after `clever restart`) and the switchboard works with two and three browsers over the WebSocket. The domain answered `503` for up to a minute after the deploy ended, while routing caught up. No add-on, no secret, no setup script. Clever Cloud detects the single `.csproj`, builds with `dotnet publish --framework net10.0 --runtime exherbo-x64 --configuration Release cc-dotnet-demo.csproj` (SDK 10.0.114) and starts the app on port 8080. TLS and the WebSocket are handled by the reverse proxy, so `Program.cs` has neither `UseHttpsRedirection()` nor `UseHsts()`.
 
-**.NET 8 reaches end of support on 10 November 2026.** The Clever Cloud docs accept `10.0 (LTS)` through `CC_DOTNET_VERSION`. The migration is `<TargetFramework>net10.0</TargetFramework>` plus `clever env set CC_DOTNET_VERSION 10.0`, to be tested with a local .NET 10 SDK first.
+**.NET 10 (LTS), supported until November 2028.** The demo moved from .NET 8 (end of support on 10 November 2026) on 2026-11-05: `<TargetFramework>net10.0</TargetFramework>` and `CC_DOTNET_VERSION=10.0`, which the Clever Cloud docs accept as `10.0 (LTS)` (the default is still 8). No NuGet package to update and no breaking change in the code: the `.NET 10` label of the top bar now reads the version of the running runtime.
 
 ## Variables
 
 | Variable | Set by | Role |
 |---|---|---|
+| `CC_DOTNET_VERSION` | you | `10.0`: the .NET SDK and runtime of the build and of the instance ("Using .NET version 10.0" in the build logs). The Clever Cloud default is `8` |
 | `CC_HEALTH_CHECK_PATH` | you | `/health`, which answers `200 ok`. "If these paths don't return a 2xx response code, the deployment fails." |
 | `ASPNETCORE_FORWARDEDHEADERS_ENABLED` | you | `true`. An ASP.NET Core variable, not a Clever one: `Request.IsHttps` and the client IP come from the proxy's `X-Forwarded-*` headers |
 | `CC_CACHE_DEPENDENCIES` | you | `true`: "Enable caching of your build dependencies to speed up following builds." Small gain here: no NuGet package |
@@ -70,7 +72,7 @@ Tested on 2026-11-04: the app starts in 0.8 s on nano and the switchboard works 
 | `ROOM_NAME` | you, optional | Brass plate "Salle : …" above the title, 60 characters max. Default `Salle de démo` |
 | `PULSE_MS` | you, optional | Heartbeat period: one pendulum swing, one spark per cord and one recorder line per tick. Default `1000`; outside 250–10,000 or not a number → `1000` |
 | `CC_DOTNET_PROJ` | optional, not needed | `cc-dotnet-demo`, only "If multiple project files are present in your repository"; the single `.csproj` is detected |
-| `ASPNETCORE_URLS` | Clever Cloud | `http://0.0.0.0:8080`, the same as `Urls` in `appsettings.json` |
+| `ASPNETCORE_URLS` | not set | Absent from the environment of the app process on the instance (checked on 2026-11-05), although the docs say each .NET app is created with `http://0.0.0.0:8080`. Kestrel binds `0.0.0.0:8080` through `Urls` in `appsettings.json`: keep that line, without it Kestrel listens on `localhost:5000` |
 
 The demo variables are read once at startup (`Live/DemoSettings.cs`): `clever restart`, then reload the page.
 
@@ -106,9 +108,11 @@ wwwroot/cc-brand.css                   Clever Brand Kit (copy, do not edit)
 wwwroot/app.css                        the switchboard's styles (prefix sb-)
 ```
 
-.NET 8.0, Blazor Server (Interactive Server Components), no NuGet dependency, no database.
+.NET 10.0 (LTS), Blazor Server (Interactive Server Components), no NuGet dependency, no database.
 
 ## Run locally
+
+With a .NET 10 SDK:
 
 ```bash
 dotnet run -- --urls http://localhost:8103
@@ -120,6 +124,6 @@ Open the page in two tabs: each tab plugs a line into the other's switchboard.
 
 ## Security
 
-Security headers and a strict CSP (`script-src 'self'`, `connect-src 'self'` for the SignalR WebSocket) are set by a middleware in `Program.cs`; Kestrel's `Server` header is disabled (`AddServerHeader = false`). Blazor Server only loads `_framework/blazor.web.js`: do not add inline scripts, the CSP would block them.
+Security headers and a strict CSP (`script-src 'self'`, `connect-src 'self'` for the SignalR WebSocket) are set by a middleware in `Program.cs`; Kestrel's `Server` header is disabled (`AddServerHeader = false`). Since .NET 9, Blazor also sends `Content-Security-Policy: frame-ancestors 'self'` on interactive pages; browsers apply both policies, so `frame-ancestors 'none'` still wins. Blazor Server only loads `_framework/blazor.web.js`: do not add inline scripts, the CSP would block them.
 
 MIT License.

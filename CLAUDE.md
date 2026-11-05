@@ -47,27 +47,28 @@ Tu dois raisonner avec fermeté : ne propose pas plusieurs pistes floues si une 
 
 ## 🎯 Contexte du projet
 
-App **Blazor Server** .NET 8 de démonstration pour Clever Cloud : un « standard en direct », habillé en standard téléphonique des années 1950.
+App **Blazor Server** .NET 10 (LTS) de démonstration pour Clever Cloud : un « standard en direct », habillé en standard téléphonique des années 1950.
 Chaque navigateur qui ouvre la page est une ligne branchée sur le standard (lampe allumée, cordon tressé dans son jack), le balancier
 de l'horloge du central bat à chaque battement serveur (`PULSE_MS`), un bouton envoie un signal à tous (cloches et lampes dans chaque onglet). Rendu 100 % serveur via SignalR, pas de WebAssembly,
 aucun package NuGet, pas de base de données.
 
-Cible : **Clever Cloud**, runtime .NET natif (aucun Dockerfile). Application en service du 2026-10-25 au 2026-11-05 (suppression planifiée après le tournage vidéo du 2026-11-04) : `app_e06ed3e5-51d5-42cd-a363-60a456060a97`, https://app-e06ed3e5-51d5-42cd-a363-60a456060a97.cleverapps.io/. Après cette date, la recréer depuis le dépôt avec la procédure du README.
+Cible : **Clever Cloud**, runtime .NET natif (aucun Dockerfile). Application en service du 2026-10-25 au 2026-11-05 (suppression planifiée après le tournage vidéo du 2026-11-04) : `app_e06ed3e5-51d5-42cd-a363-60a456060a97`, https://app-e06ed3e5-51d5-42cd-a363-60a456060a97.cleverapps.io/. Après cette date, la recréer depuis le dépôt avec la procédure du README. Migration .NET 10 prouvée le 2026-11-05 sur une app éphémère de l'orga Vitio1 (`app_1d629ee2-e235-47e3-aef9-9456b0e05bd0`, supprimée après les tests).
 
 ---
 
 ## ☁️ Déploiement Clever Cloud
 
-- **Type d'app** : `--type dotnet` ; build `dotnet publish --framework net8.0 --configuration Release` (doc Clever)
+- **Type d'app** : `--type dotnet` + `CC_DOTNET_VERSION=10.0` (défaut Clever : 8) ; build observé le 2026-11-05 : `dotnet publish --framework net10.0 --runtime exherbo-x64 --configuration Release cc-dotnet-demo.csproj` (SDK 10.0.114)
 - **Sélection du projet** : un seul `.csproj` à la racine, détecté automatiquement ; `CC_DOTNET_PROJ=cc-dotnet-demo` seulement s'il y en a plusieurs. `clevercloud/dotnet.json` supprimé (non documenté)
-- **Port** : 8080, `ASPNETCORE_URLS=http://0.0.0.0:8080` posée par la plateforme (identique au `Urls` de `appsettings.json`)
+- **Port** : 8080 via `Urls` de `appsettings.json` (`http://0.0.0.0:8080`), à garder. `ASPNETCORE_URLS` n'est **pas** posée par la plateforme, contrairement à la doc : absente de l'environnement du processus de l'app (vérifié par `clever ssh` le 2026-11-05) ; sans `Urls`, Kestrel écoute `localhost:5000`
 - **TLS** : terminé au reverse proxy Clever ; ni `UseHttpsRedirection()` ni `UseHsts()`
 - **Health check** : `GET /health` → `200 ok`
-- **Scaling** : gabarit démo nano → XS avec build dédié M (`clever scale --build-flavor M`), testé le 2026-11-04 : démarrage en 0,8 s sur nano, salle OK avec 2 navigateurs. **Toujours 1 instance** (`--min-instances 1 --max-instances 1`) : la salle et les circuits vivent en mémoire, deux instances = deux salles. Ne pas vanter le scaling horizontal
+- **Scaling** : gabarit démo nano → XS avec build dédié M (`clever scale --build-flavor M`), testé le 2026-11-05 en .NET 10 : `clever deploy` 63 s de bout en bout (build 19 s, déploiement 11 s), démarrage 0,9 s sur nano (0,5 s au `clever restart`), salle OK avec 2 et 3 navigateurs ; `503` jusqu'à 1 min après la fin du déploiement (routage). **Toujours 1 instance** (`--min-instances 1 --max-instances 1`) : la salle et les circuits vivent en mémoire, deux instances = deux salles. Ne pas vanter le scaling horizontal
 
 ### Variables à poser (citations de la doc Clever)
 | Variable | Valeur | Preuve |
 |---|---|---|
+| `CC_DOTNET_VERSION` | `10.0` | Doc .NET : versions acceptées dont « 10.0 (LTS) », défaut 8 ; « Using .NET version 10.0 » dans les logs de build |
 | `CC_HEALTH_CHECK_PATH` | `/health` | « If these paths don't return a 2xx response code, the deployment fails. » |
 | `CC_CACHE_DEPENDENCIES` | `true` | Référence : « Enable caching of your build dependencies to speed up following builds. » (défaut `false` dans la référence, alors que la page .NET dit « cached by default » : poser `true` lève l'ambiguïté ; gain faible, aucun package NuGet) |
 | `ASPNETCORE_FORWARDEDHEADERS_ENABLED` | `true` | Variable ASP.NET Core (Microsoft), pas Clever : schéma et IP client depuis `X-Forwarded-*` |
@@ -101,7 +102,7 @@ Au redémarrage, les circuits sont perdus (état en mémoire) : Blazor propose d
 
 | Élément | Valeur |
 |---|---|
-| .NET | 8.0 (SDK local 8.0.131 ; .NET 10 non installé localement) |
+| .NET | 10.0 LTS (`net10.0` ; SDK local Homebrew 10.0.403 : `/opt/homebrew/opt/dotnet/bin/dotnet` avec `DOTNET_ROOT=/opt/homebrew/opt/dotnet/libexec`) |
 | Type | Blazor Server (Interactive Server Components) |
 | Dépendances NuGet | Aucune |
 | Base de données | Aucune |
@@ -163,7 +164,8 @@ Pas de liaison GitHub → Clever Cloud (`clever create --github` refusé par l'A
 - `Changed` de `LiveRoom` est invoqué hors verrou, chaque composant repasse par `InvokeAsync` ; signaux limités à un toutes les 400 ms par navigateur
 - Captures headless : `--virtual-time-budget` ne laisse pas le WebSocket se connecter (seul le pré-rendu apparaît) ; piloter Chrome par Playwright et ouvrir une 2ᵉ page avant la capture pour montrer 2 navigateurs
 - `@key` dans `Switchboard.razor` : des groupes SVG frères ne doivent jamais partager une valeur de clé (préfixes `bells-`, `flash-`, `tick-`, `cord-`), sinon le circuit plante au premier signal
-- **.NET 8 : fin de support le 10 novembre 2026** — doc Clever : `10.0 (LTS)` accepté via `CC_DOTNET_VERSION` ; migrer `net10.0` dès qu'un SDK 10 est disponible pour tester
+- **.NET 10 (LTS)** depuis le 2026-11-05 (.NET 8 en fin de support le 10 novembre 2026) : `CC_DOTNET_VERSION=10.0` obligatoire, le défaut Clever est 8 (doc). La pastille « .NET N » du bandeau lit `Environment.Version`
+- .NET 9+ : Blazor ajoute un 2ᵉ en-tête `Content-Security-Policy: frame-ancestors 'self'` sur les pages interactives ; les deux politiques s'appliquent, `frame-ancestors 'none'` l'emporte
 
 ---
 
