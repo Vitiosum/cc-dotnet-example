@@ -2,6 +2,8 @@
 
 > Open the page and you plug a line into a 1950s telephone switchboard: "2 navigateurs en ligne.", your lamp lit and your braided cord in jack #2, the pendulum of the exchange clock swinging on every server tick, and a red call key that rings the bells of every open browser. Blazor calls each browser's connection a circuit, as the operators did. A .NET 10 (LTS) Blazor Server app on the **native .NET runtime** of Clever Cloud, without a Dockerfile, an add-on or a NuGet package: the switchboard lives in the server's memory, each browser is a **SignalR** circuit over a WebSocket, and every change goes out as a small DOM diff. No business JavaScript.
 
+![The switchboard run locally: one browser is plugged in, a second browser opens the page and its lamp and cord appear at once (2 navigateurs en ligne), it sends a signal and every lamp flashes red while both bells ring, then it leaves and its line is unplugged, all pushed by Blazor Server over SignalR](docs/tour.gif)
+
 ![The switchboard on desktop, run on Clever Cloud with two browsers connected: "2 navigateurs en ligne.", lines #1 (you) and #2 plugged in with braided cords, every lamp flashing red and both bells ringing after #2 sent a signal, the production plate in red enamel, the shelf reading the instance and .NET 10.0, the drum counters, and the operator's register: #2 envoie un signal à tous](docs/screenshot-desktop.png)
 
 <img src="docs/screenshot-phone.png" alt="The switchboard on a phone, run on Clever Cloud with three browsers connected: Live on Clever Cloud, three lamps lit, three cords plugged into jacks #1 to #3, the clock pendulum and the traffic recorder with two signals in red" width="300">
